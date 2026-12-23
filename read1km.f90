@@ -227,7 +227,7 @@ do j=1,ny
             tmax(lci,lcj)=max(tmax(lci,lcj),zs)
             tmin(lci,lcj)=min(tmin(lci,lcj),zs)
 ! sum of squares for sd calc.
-            tsd(lci,lcj)=tsd(lci,lcj)+zs**2
+            tsd(lci,lcj)=tsd(lci,lcj)+real(zs,8)**2
 !! accumulate slope pnts
 !            slope(lci,lcj) = slope(lci,lcj) + slope_l
 !! sum of squares for slope_std calc

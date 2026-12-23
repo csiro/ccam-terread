@@ -87,12 +87,12 @@
       real lone,late
       real cutsrtm,cut10km,cut1km
       real rlong0,rlat0,schmidt,dst
-      real zs,aglon,aglat,alci,alcj,atsd
-      !real slope_l, sx_e, sx_w, sy_n, sy_s, dx, dy
+      real zs,aglon,aglat,alci,alcj
       real, dimension(2) :: lonlat
+      real, dimension(:,:), allocatable :: tsd_l
       real, dimension(:,:,:), allocatable :: rlld
-      !real, dimension(3601) :: slope1_a
-      !real, dimension(1201) :: slope_a
+      
+      real(kind=8) atsd
       
       data debug/.true./
       data do1km/.true./
@@ -130,13 +130,7 @@
       write(6,*) version
       
       write(6,*) "Reading topnml namelist"
-#ifdef unitnml
-      open( unit=99, file='top.nml', status='old')
-      read( 99, NML=topnml )
-      close( 99 )
-#else
       read ( 5,NML=topnml )
-#endif
       write(6,*) "Finished reading namelist"
       write ( 6,topnml )
 
@@ -257,13 +251,7 @@
       write(6,*)"rlat x,n=",rlatx,rlatn
 
 !     nested model topography (output)
-      if (.not.netout) then
-        write(6,*) 'open',luout,fileout
-        open(luout,file=fileout,form='formatted',status='unknown')
-        call ncdf_setup('zsm.nc',idnc,3,il,jl,1,20020101,0000,rlong0,rlat0,schmidt)
-      else
-        call ncdf_setup(fileout,idnc,3,il,jl,1,20020101,0000,rlong0,rlat0,schmidt)
-      end if
+      call ncdf_setup(fileout,idnc,3,il,jl,1,20020101,0000,rlong0,rlat0,schmidt)
 
 ! netcdf file
       call nc2out(grid ,il,jl,1,1.,idnc,"grid","grid","km",0.,5000.)
@@ -275,7 +263,7 @@
        do i=1,il
         tmin(i,j)=99999.
         tmax(i,j)=-99999.
-        tsd(i,j)=0.
+        tsd(i,j)=0._8
         almsk(i,j)=0.
         lsmask(i,j)=0.
         zss(i,j)=0.
@@ -361,7 +349,7 @@
                       zss(lci,lcj) = zss(lci,lcj) + zs ! accumulate topog. pnts
                       tmax(lci,lcj)=max(tmax(lci,lcj),zs) ! find max/min topog. pnts in grid box
                       tmin(lci,lcj)=min(tmin(lci,lcj),zs)
-                      tsd(lci,lcj)=tsd(lci,lcj)+zs**2 ! sum of squares for sd calc.
+                      tsd(lci,lcj)=tsd(lci,lcj)+real(zs,8)**2 ! sum of squares for sd calc.
                       
                     end if ! idata1(ll).gt.-32768
                   end do ! ll
@@ -451,7 +439,7 @@
                       zss(lci,lcj) = zss(lci,lcj) + zs ! accumulate topog. pnts
                       tmax(lci,lcj)=max(tmax(lci,lcj),zs) ! find max/min topog. pnts in grid box
                       tmin(lci,lcj)=min(tmin(lci,lcj),zs)
-                      tsd(lci,lcj)=tsd(lci,lcj)+zs**2 ! sum of squares for sd calc.
+                      tsd(lci,lcj)=tsd(lci,lcj)+real(zs,8)**2 ! sum of squares for sd calc.
                       
                     end if
                   end do
@@ -776,7 +764,7 @@
 ! now case where inum ne 0
              zss(i,j) = zss(i,j)/real(inum(i,j))
 ! compute sd
-             tsd(i,j)=sqrt(abs(tsd(i,j)/real(inum(i,j))-zss(i,j)**2)) ! abs for rounding?
+             tsd(i,j)=sqrt(abs(tsd(i,j)/real(inum(i,j),8)-real(zss(i,j),8)**2)) ! abs for rounding?
 !            tsd(i,j)=sqrt(tsd(i,j)/real(inum(i,j))-zss(i,j)**2)
 
 !! compute slope
@@ -796,7 +784,7 @@
 ! ocean point
                  rmsk(i,j) = 0.
                  zss(i,j)=0. ! jjk added 18-8-2004
-                 tsd(i,j)=0. !mjt 12-5-05
+                 tsd(i,j)=0._8 !mjt 12-5-05
                  tmax(i,j)=0. !mjt 12-5-05
                  tmin(i,j)=0. !mjt 12-5-05
                  !slope(i,j)=0.
@@ -893,7 +881,7 @@
          do i=1,il
           iq=i+(j-1)*il
           almsk(i,j)=inumx(i,j)
-          atsd=0.
+          atsd=0._8
           ii=0
           if(inumx(i,j).eq.0)then
             iq2(:)=0
@@ -927,7 +915,7 @@
             endif
             if(ii.ne.0)then
               !tsd(i,j)=tsd(iq2(1),iq2(2))
-              tsd(i,j)=atsd/real(ii)
+              tsd(i,j)=atsd/real(ii,8)
               tmin(i,j)=tmin(iq2(1),iq2(2))
               tmax(i,j)=tmax(iq2(1),iq2(2))
               almsk(i,j)=1
@@ -966,40 +954,19 @@
         end do
       end if
 
-      if (.not.netout) then
-        write(luout,'(i3,i5,2f10.3,f6.3,f8.0,''  orog-mask-var'')') il,jl,rlong0,rlat0,schmidt,ds
-      end if
-
       call nc2out(zss  ,il,jl,1,1.,idnc,"zs","zs","m",-100.,30000.)
       call nc2out(rmsk ,il,jl,1,1.,idnc,"lsm","lsm","none",-1.,1.)
-      call nc2out(tsd  ,il,jl,1,1.,idnc,"tsd","tsd","m",0.,30000.)
+      allocate( tsd_l(il,jl) )
+      tsd_l = real(tsd)
+      call nc2out(tsd_l,il,jl,1,1.,idnc,"tsd","tsd","m",0.,30000.)
+      deallocate( tsd_l )
       call nc2out(tmax ,il,jl,1,1.,idnc,"zmax","zmax","m",-100.,30000.)
       call nc2out(tmin ,il,jl,1,1.,idnc,"zmin","zmin","m",-100.,30000.)
 
       !call nc2out(slope    ,il,jl,1,1.,idnc,"slope","slope","none",0.,10.)
       !call nc2out(slope_std,il,jl,1,1.,idnc,"slope_std","slope_std","none",0.,10.)
       
-!     write out g*zs(il,jl) to formatted file
-      do j=1,jl
-        do i=1,il
-          zss(i,j)=9.80616*zss(i,j)
-        end do ! i=1,il
-      end do ! j=1,jl
-      
-      if (.not.netout) then
-        ilout=min(il,30)
-        write (formout,'(''('',i3,''f7.0)'')')ilout   !  i.e. (<il>f7.0)
-        write(luout,formout) zss
-
-!     write out land/sea mask to formatted file
-        write (formout,'(''('',i3,''f4.1)'')')ilout   !  i.e. (<il>f4.1)
-        write(luout,formout) rmsk
-
-!     write out std.dev of top. to formatted file
-        write (formout,'(''('',i3,''f6.0)'')')ilout   !  i.e. (<il>f6.0)
-        write(luout,formout) tsd
-      end if
-      print *,'zss, rmsk and tsd written to unit',luout,' for il=',il
+      print *,'zss, rmsk and tsd written for il=',il
 
       do j=1,jl
         do i=1,il
@@ -1062,8 +1029,7 @@
       call nc2out(zss,il,jl,1,1.,idnc,"id10km","id10km","none",0.,2000.)
       
       call ncclose(idnc)
-      if (.not.netout) close(luout)
-      
+            
       deallocate(rlld)
       deallocate(in,ie,is,iw)
       call rworkdealloc
