@@ -66,8 +66,6 @@
       integer, dimension(2) :: iq_n, iq_s, iq_e, iq_w
       integer, dimension(2) :: ccdim,pxy
       integer, dimension(:), allocatable :: in,ie,is,iw
-      integer*2, dimension(3601,3) :: idata1_read
-      integer*2, dimension(1201,3) :: idata_read
       integer*2, dimension(3601) :: idata1
       integer*2, dimension(1201) :: idata
       integer, dimension(1201) :: i4data
@@ -279,6 +277,7 @@
         tmax(i,j)=-99999.
         tsd(i,j)=0.
         almsk(i,j)=0.
+        lsmask(i,j)=0.
         zss(i,j)=0.
         inum(i,j)=0
         idsrtm1(i,j)=0
@@ -336,65 +335,9 @@
               if ( okx .and. oky ) then
                 write(6,*) "Reading ",trim(fname)
                 write(6,*) "cutsrtm=",cutsrtm
-                idata1_read = 0 ! buffer
                 do kk = 1,3600 ! ignore extra overlap row
-                  idata1_read(:,1) = idata1_read(:,2)  
-                  idata1_read(:,2) = idata1_read(:,3)
-                  idata1_read(:,3) = 0
-                  if ( kk==1 ) then
-                    read(13,rec=1) idata1_read(:,2)
-                  end if  
-                  if ( kk<3600 ) then
-                    read(13,rec=kk+1) idata1_read(:,3)
-                  end if  
-                  idata1 = idata1_read(:,2)
-                  aglat=late-real(kk-1)/3600.
-                  !! calculate slope
-                  !dx = cos(aglat*3.1415927/180.)*112000./3600.
-                  !dy = 112000./3600.
-                  !if ( kk==1 ) then
-                  !  sx_e = abs( real(idata1_read(2,2)) - real(idata1_read(1,2)) )  
-                  !  sy_n = abs( real(idata1_read(1,3)) - real(idata1_read(1,2)) )
-                  !  slope1_a(1) = 0.5*(sx_e/dx+sy_n/dy)
-                  !  do ll = 2,3599
-                  !    sx_e = abs( real(idata1_read(ll+1,2)) - real(idata1_read(ll,2)) )  
-                  !    sx_w = abs( real(idata1_read(ll,2)) - real(idata1_read(ll-1,2)) )
-                  !    sy_n = abs( real(idata1_read(ll,3)) - real(idata1_read(ll,2)) )
-                  !    slope1_a(ll) = (1./3.)*(sx_e/dx+sx_w/dx+sy_n/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata1_read(3600,2)) - real(idata1_read(3599,2)) )
-                  !  sy_n = abs( real(idata1_read(3600,3)) - real(idata1_read(3600,2)) )
-                  !  slope1_a(3600) = 0.5*(sx_w/dx+sy_n/dy)
-                  !else if ( kk<3600 ) then    
-                  !  sx_e = abs( real(idata1_read(2,2)) - real(idata1_read(1,2)) )  
-                  !  sy_n = abs( real(idata1_read(1,3)) - real(idata1_read(1,2)) )
-                  !  sy_s = abs( real(idata1_read(1,2)) - real(idata1_read(1,1)) )
-                  !  slope1_a(1) = (1./3.)*(sx_e/dx+sy_n/dy+sy_s/dy)
-                  !  do ll = 2,3599
-                  !    sx_e = abs( real(idata1_read(ll+1,2)) - real(idata1_read(ll,2)) )  
-                  !    sx_w = abs( real(idata1_read(ll,2)) - real(idata1_read(ll-1,2)) )
-                  !    sy_n = abs( real(idata1_read(ll,3)) - real(idata1_read(ll,2)) )
-                  !    sy_s = abs( real(idata1_read(ll,2)) - real(idata1_read(ll,1)) )
-                  !    slope1_a(ll) = 0.25*(sx_e/dx+sx_w/dx+sy_n/dy+sy_s/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata1_read(3600,2)) - real(idata1_read(3599,2)) )
-                  !  sy_n = abs( real(idata1_read(3600,3)) - real(idata1_read(3600,2)) )
-                  !  sy_s = abs( real(idata1_read(3600,2)) - real(idata1_read(3600,1)) )
-                  !  slope1_a(3600) = (1./3.)*(sx_w/dx+sy_n/dy+sy_s/dy)
-                  !else
-                  !  sx_e = abs( real(idata1_read(2,2)) - real(idata1_read(1,2)) )  
-                  !  sy_s = abs( real(idata1_read(1,2)) - real(idata1_read(1,1)) )
-                  !  slope1_a(1) = 0.5*(sx_e/dx+sy_s/dy)
-                  !  do ll = 2,3599
-                  !    sx_e = abs( real(idata1_read(ll+1,2)) - real(idata1_read(ll,2)) )  
-                  !    sx_w = abs( real(idata1_read(ll,2)) - real(idata1_read(ll-1,2)) )
-                  !    sy_s = abs( real(idata1_read(ll,2)) - real(idata1_read(ll,1)) )
-                  !    slope1_a(ll) = (1./3.)*(sx_e/dx+sx_w/dx+sy_s/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata1_read(3600,2)) - real(idata1_read(3599,2)) )
-                  !  sy_s = abs( real(idata1_read(3600,2)) - real(idata1_read(3600,1)) )
-                  !  slope1_a(3600) = 0.5*(sx_w/dx+sy_s/dy)
-                  !end if
+                  read(13,rec=kk) idata1
+                  aglat = late-real(kk-1)/3600.
                   ! update cubic grid
                   do ll=1,3600
                     aglon=lons+real(ll-1)/3600.
@@ -403,15 +346,11 @@
                     lcjs = nint(alcj)
                     lcjs=lcj+nface*il
                     if (idata1(ll).gt.-32768) then
-                      lcis = int(alci)
-                      lcjs = int(alcj)
+                      lcis = nint(alci)
+                      lcjs = nint(alcj)
                       lcjs=lcjs+nface*il
                       
-                      do lci=lcis,min(il,lcis+incg)
-                      do lcj=lcjs,min(jl,lcjs+incg)
-                    
-                      zs=real(idata(ll))
-                      !slope_l=slope1_a(ll)
+                      zs=real(idata1(ll))
                       
                       if (zs.gt.cutsrtm) then
                         almsk(lci,lcj) = almsk(lci,lcj) + 1.
@@ -423,10 +362,6 @@
                       tmax(lci,lcj)=max(tmax(lci,lcj),zs) ! find max/min topog. pnts in grid box
                       tmin(lci,lcj)=min(tmin(lci,lcj),zs)
                       tsd(lci,lcj)=tsd(lci,lcj)+zs**2 ! sum of squares for sd calc.
-                      !slope(lci,lcj)=slope(lci,lcj)+slope_l ! acculate slope pnts
-                      !slope_std(lci,lcj)=slope_std(lci,lcj)+slope_l**2 ! sum of squares for sd calc.
-                      end do
-                      end do
                       
                     end if ! idata1(ll).gt.-32768
                   end do ! ll
@@ -489,76 +424,14 @@
               if (okx.and.oky) then
 	            write(6,*) "Reading ",trim(fname)
                 write(6,*) "cutsrtm=",cutsrtm
-                idata1_read = 0
                 do kk=1,1200 ! ignore extra overlap row
-                  idata1_read(:,1) = idata1_read(:,2)  
-                  idata1_read(:,2) = idata1_read(:,3)
-                  idata1_read(:,3) = 0
                   if ( ncfile ) then
-                    if ( kk==1 ) then  
-                      ierr = nf90_get_var(ncid,varid,i4data,start=(/1,kk/),count=(/1201,1/))  
-                      idata_read(:,2) = i4data
-                    end if
-                    if ( kk<1200 ) then
-                      ierr = nf90_get_var(ncid,varid,i4data,start=(/1,kk+1/),count=(/1201,1/))  
-                      idata_read(:,3) = i4data
-                    end if    
+                    ierr = nf90_get_var(ncid,varid,i4data,start=(/1,kk/),count=(/1201,1/))  
+                    idata(:) = i4data
                   else    
-                    if ( kk==1 ) then  
-                      read(13,rec=kk) idata_read(:,2)
-                    end if
-                    if ( kk<1200 ) then  
-                      read(13,rec=kk+1) idata_read(:,3)
-                    end if    
+                    read(13,rec=kk) idata(:)
                   end if  
-                  idata = idata_read(:,2)
                   aglat=late-real(kk-1)/1200.
-                  !! calculate slope
-                  !dx = cos(aglat*3.1415927/180.)*112000./1200.
-                  !dy = 112000./1200.
-                  !if ( kk==1 ) then
-                  !  sx_e = abs( real(idata_read(2,2)) - real(idata_read(1,2)) )  
-                  !  sy_n = abs( real(idata_read(1,3)) - real(idata_read(1,2)) )
-                  !  slope_a(1) = 0.5*(sx_e/dx+sy_n/dy)
-                  !  do ll = 2,1199
-                  !    sx_e = abs( real(idata_read(ll+1,2)) - real(idata_read(ll,2)) )  
-                  !    sx_w = abs( real(idata_read(ll,2)) - real(idata_read(ll-1,2)) )
-                  !    sy_n = abs( real(idata_read(ll,3)) - real(idata_read(ll,2)) )
-                  !    slope_a(ll) = (1./3.)*(sx_e/dx+sx_w/dx+sy_n/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata_read(1200,2)) - real(idata_read(1199,2)) )
-                  !  sy_n = abs( real(idata_read(1200,3)) - real(idata_read(1200,2)) )
-                  !  slope_a(1200) = 0.5*(sx_w/dx+sy_n/dy)
-                  !else if ( kk<1200 ) then    
-                  !  sx_e = abs( real(idata_read(2,2)) - real(idata_read(1,2)) )  
-                  !  sy_n = abs( real(idata_read(1,3)) - real(idata_read(1,2)) )
-                  !  sy_s = abs( real(idata_read(1,2)) - real(idata_read(1,1)) )
-                  !  slope_a(1) = (1./3.)*(sx_e/dx+sy_n/dy+sy_s/dy)
-                  !  do ll = 2,1199
-                  !    sx_e = abs( real(idata_read(ll+1,2)) - real(idata_read(ll,2)) )  
-                  !    sx_w = abs( real(idata_read(ll,2)) - real(idata_read(ll-1,2)) )
-                  !    sy_n = abs( real(idata_read(ll,3)) - real(idata_read(ll,2)) )
-                  !    sy_s = abs( real(idata_read(ll,2)) - real(idata_read(ll,1)) )
-                  !    slope_a(ll) = 0.25*(sx_e/dx+sx_w/dx+sy_n/dy+sy_s/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata_read(1200,2)) - real(idata_read(1199,2)) )
-                  !  sy_n = abs( real(idata_read(1200,3)) - real(idata_read(1200,2)) )
-                  !  sy_s = abs( real(idata_read(1200,2)) - real(idata_read(1200,1)) )
-                  !  slope_a(1200) = (1./3.)*(sx_w/dx+sy_n/dy+sy_s/dy)
-                  !else
-                  !  sx_e = abs( real(idata_read(2,2)) - real(idata_read(1,2)) )  
-                  !  sy_s = abs( real(idata_read(1,2)) - real(idata_read(1,1)) )
-                  !  slope_a(1) = 0.5*(sx_e/dx+sy_s/dy)
-                  !  do ll = 2,1199
-                  !    sx_e = abs( real(idata_read(ll+1,2)) - real(idata_read(ll,2)) )  
-                  !    sx_w = abs( real(idata_read(ll,2)) - real(idata_read(ll-1,2)) )
-                  !    sy_s = abs( real(idata_read(ll,2)) - real(idata_read(ll,1)) )
-                  !    slope_a(ll) = (1./3.)*(sx_e/dx+sx_w/dx+sy_s/dy)
-                  !  end do
-                  !  sx_w = abs( real(idata_read(1200,2)) - real(idata_read(1199,2)) )
-                  !  sy_s = abs( real(idata_read(1200,2)) - real(idata_read(1200,1)) )
-                  !  slope_a(1200) = 0.5*(sx_w/dx+sy_s/dy)
-                  !end if
                   ! update cubic grid
                   do ll=1,1200
                     aglon=lons+real(ll-1)/1200.
@@ -568,9 +441,6 @@
                       lcjs = nint(alcj)
                       lcjs=lcjs+nface*il
                       
-                      do lci=lcis,min(il,lcis+incg)
-                      do lcj=lcjs,min(jl,lcjs+incg)
-    
                       zs=real(idata(ll))
                       !slope_l=slope_a(ll)
                       if( zs.gt.cutsrtm ) then
@@ -582,11 +452,6 @@
                       tmax(lci,lcj)=max(tmax(lci,lcj),zs) ! find max/min topog. pnts in grid box
                       tmin(lci,lcj)=min(tmin(lci,lcj),zs)
                       tsd(lci,lcj)=tsd(lci,lcj)+zs**2 ! sum of squares for sd calc.
-                      !slope(lci,lcj)=slope(lci,lcj)+slope_l ! acculate slope pnts
-                      !slope_std(lci,lcj)=slope_std(lci,lcj)+slope_l**2 ! sum of squares for sd calc.
-                      
-                      end do
-                      end do
                       
                     end if
                   end do
