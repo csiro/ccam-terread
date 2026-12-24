@@ -18,7 +18,7 @@
 ! along with CCAM.  If not, see <http://www.gnu.org/licenses/>.
 
 !------------------------------------------------------------------------------
-    
+
 module jimcc_m
 
   use precis_m
@@ -126,7 +126,7 @@ subroutine jimcc ( np, xx4, yy4, em4, ax4, ay4, az4 )
      xc(i,1) = max(-1.0_rx,xc(i,1)) ! for rounding errors
   end do
   do j=1,(np+1)/2
-     do i=j+1,(np+1/2)  ! rest of bottom LH corner
+     do i=j+1,(np+1)/2  ! rest of bottom LH corner
         xa(j,i) = xa(i,j)
         xb(j,i) = xc(i,j)
         xc(j,i) = xb(i,j)
@@ -1160,7 +1160,7 @@ subroutine lufm(a, ipiv, d)
       if (ajj == 0.0) then
          jm = j - 1
          print *, "failure in lufact: matrix singular, rank=", jm
-         stop
+         stop -1
       endif
       ajji = 1.0/ajj
       do i = jp, m
@@ -1205,7 +1205,7 @@ subroutine invmm(a)
    if ( size(a, 1) /= size(a, 2) ) then
       print*, " Can't calculate inverse of non-square matrix "
       print*, " Shape is ", shape(a)
-      stop
+      stop -1
    end if
 
    m = size(a, 1)
